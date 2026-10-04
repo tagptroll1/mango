@@ -3,6 +3,7 @@
 
 #include "mango/common/types.h"
 #include <stdbool.h>
+#include <stdint.h>
 
 bool client_drag_card_begin(Client *c, const struct wlr_box *geometry);
 void client_drag_card_update(Client *c, const struct wlr_box *geometry);
@@ -14,7 +15,8 @@ bool client_drag_card_active(const Client *c);
 void client_drag_card_layout(Client *c);
 
 bool client_drag_begin(Client *c, double x, double y);
-void client_drag_motion(Client *c, double x, double y, bool wsov_drop_target);
+void client_drag_motion(Client *c, double x, double y, bool wsov_drop_target,
+						uint32_t time);
 void client_drag_motion_wsov(double x, double y);
 bool client_drag_finish_on_group(Client *c, double x, double y);
 void client_drag_update_wsov_drop_area(Client *c, double x, double y);

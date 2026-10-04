@@ -11,6 +11,7 @@
 #include "mango/input/trackpad.h"
 #include "mango/ipc/ipc.h"
 #include "mango/layout/arrange.h"
+#include "mango/layout/card.h"
 #include "mango/layout/layout.h"
 #include "mango/manage/client.h"
 #include "mango/manage/drag_drop.h"
@@ -1109,9 +1110,17 @@ bool pointer_begin_move_resize(Client *gc, uint32_t mode, double x, double y,
 	server.grab_button = 0;
 	server.grab_is_border_resize = edge != 0;
 
+	/* Stage stashes the window and sizes it itself, without a drag card. */
+	bool stage_move = mode == CurMove && stage_begin_move(gc, x, y);
+
 	switch (server.cursor_mode = mode) {
 	case CurMove:
-		client_drag_begin(gc, x, y);
+		if (stage_move) {
+			server.grab_offset_x = (int32_t)(x - gc->geom.x);
+			server.grab_offset_y = (int32_t)(y - gc->geom.y);
+		} else {
+			client_drag_begin(gc, x, y);
+		}
 		wlr_cursor_set_xcursor(server.cursor, server.cursor_manager, "grab");
 		break;
 	case CurResize:
@@ -1179,6 +1188,7 @@ void pointer_end_grab_client(bool follow_pointer) {
 		server.cursor_mode == CurPressed)
 		return;
 
+	bool moving = server.cursor_mode == CurMove;
 	moved = server.cursor->x != server.grab_pointer_x ||
 			server.cursor->y != server.grab_pointer_y;
 	if (server.cursor_mode == CurMove)
@@ -1219,7 +1229,9 @@ void pointer_end_grab_client(bool follow_pointer) {
 	server.grab_client = NULL;
 	server.grab_button = 0;
 	server.start_drag_window = false;
-	if (gc->drag_to_tile && config.drag_tile_to_tile) {
+	if (moving && stage_drop(gc)) {
+		/* Placed by the stage layout. */
+	} else if (gc->drag_to_tile && config.drag_tile_to_tile) {
 		client_drag_place_tile(gc);
 		gc->float_geom = gc->drag_tile_float_backup_geom;
 	} else if (!border_resize || moved) {
@@ -1358,8 +1370,8 @@ void pointer_process_motion(uint32_t time, struct wlr_input_device *device,
 	}
 
 	/* Find the client under the pointer and send the event along. */
-	node_at_point(server.cursor->x, server.cursor->y, &surface, &c, NULL, &bar,
-				  &sx, &sy);
+	bool surface_coords = node_at_point(server.cursor->x, server.cursor->y,
+										&surface, &c, NULL, &bar, &sx, &sy);
 	Monitor *drop_monitor =
 		monitor_at_point(server.cursor->x, server.cursor->y);
 	bool wsov_drop_target =
@@ -1394,6 +1406,8 @@ void pointer_process_motion(uint32_t time, struct wlr_input_device *device,
 		surface = server.seat->pointer_state.focused_surface;
 		sx = server.cursor->x - (l ? l->scene->node.x : w->geom.x);
 		sy = server.cursor->y - (l ? l->scene->node.y : w->geom.y);
+		surface_coords = card_surface_coords(w, surface, server.cursor->x,
+											 server.cursor->y, &sx, &sy);
 	}
 
 	/* Update drag icon's position */
@@ -1424,7 +1438,7 @@ void pointer_process_motion(uint32_t time, struct wlr_input_device *device,
 	/* If we are currently grabbing the mouse, handle and return */
 	if (server.cursor_mode == CurMove) {
 		client_drag_motion(server.grab_client, server.cursor->x,
-						   server.cursor->y, wsov_drop_target);
+						   server.cursor->y, wsov_drop_target, time);
 		return;
 	} else if (server.cursor_mode == CurResize) {
 		if (server.grab_client->isfloating) {
@@ -1470,7 +1484,9 @@ void pointer_process_motion(uint32_t time, struct wlr_input_device *device,
 			   speed < config.edge_scroller_focus_allow_speed) &&
 			  c && c->mon && ISSCROLLTILED(c) && is_scroller_layout(c->mon) &&
 			  !INSIDEMON(c))) {
-			pointer_focus(c, surface, sx, sy, time);
+			// Card mapping already includes X11 scaling.
+			double scale = surface_coords ? 1.0 : pointer_surface_scale(c);
+			pointer_focus(c, surface, sx * scale, sy * scale, time);
 		}
 
 		if (should_lock && c && c->mon && ISTILED(c) && c == c->mon->sel) {
@@ -1538,12 +1554,6 @@ void pointer_focus(Client *c, struct wlr_surface *surface, double sx, double sy,
 	/* Let the client know that the mouse cursor has entered one
 	 * of its surfaces, and make keyboard focus follow if desired.
 	 * wlroots makes this a no-op if surface is already focused */
-
-	/* X11 windows use physical sizes, so surface-local coordinates are also
-	 * multiplied by xwayland_scale. */
-	double scale = pointer_surface_scale(c);
-	sx *= scale;
-	sy *= scale;
 
 	if (!c || !c->mon || !c->mon->isoverview) {
 		// don't let window get pointer focus,

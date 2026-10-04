@@ -498,11 +498,24 @@ void client_drag_update_wsov_drop_area(Client *c, double x, double y) {
 	}
 }
 
-void client_drag_motion(Client *c, double x, double y, bool wsov_drop_target) {
+void client_drag_motion(Client *c, double x, double y, bool wsov_drop_target,
+						uint32_t time) {
 	if (!c || server.cursor_mode != CurMove)
 		return;
 
 	c->iscustomsize = 1;
+	bool card_active = client_drag_card_active(c);
+	/* Stage scales the window box before drop targets are picked. */
+	if (!card_active) {
+		c->float_geom = (struct wlr_box){
+			.x = (int32_t)round(x) - server.grab_offset_x,
+			.y = (int32_t)round(y) - server.grab_offset_y,
+			.width = c->geom.width,
+			.height = c->geom.height,
+		};
+		stage_drag_motion(c, time);
+	}
+
 	Client *target = NULL;
 	if (c->drag_to_tile && !wsov_drop_target)
 		target = client_drag_group_bar_target_at(x, y, c);
@@ -536,18 +549,14 @@ void client_drag_motion(Client *c, double x, double y, bool wsov_drop_target) {
 		server.drop_client = NULL;
 	}
 
-	if (client_drag_card_active(c)) {
+	if (card_active) {
 		struct wlr_box card_geometry = c->drag_card_geom;
 		card_geometry.x = (int32_t)round(x) - server.grab_offset_x;
 		card_geometry.y = (int32_t)round(y) - server.grab_offset_y;
 		client_drag_card_update(c, &card_geometry);
+		/* Dock preview for a tile carried onto a stage monitor. */
+		stage_drag_motion(c, time);
 	} else {
-		c->float_geom = (struct wlr_box){
-			.x = (int32_t)round(x) - server.grab_offset_x,
-			.y = (int32_t)round(y) - server.grab_offset_y,
-			.width = c->geom.width,
-			.height = c->geom.height,
-		};
 		resize(c, c->float_geom, (ResizeOpts){.interact = 1});
 	}
 }
@@ -685,6 +694,9 @@ Client *client_drag_find_closest_tiled(Client *c) {
 	Client *tc, *closest = NULL;
 	long min_dist = LONG_MAX;
 	Monitor *cursor_mon = monitor_at_point(server.cursor->x, server.cursor->y);
+
+	if (is_stage_layout(cursor_mon))
+		return stage_tile_at_cursor(cursor_mon, c);
 
 	wl_list_for_each(tc, &server.clients, link) {
 		if (tc == c || !ISTILED(tc) || !VISIBLEON(tc, cursor_mon))
