@@ -11,7 +11,6 @@
 #include "mango/input/trackpad.h"
 #include "mango/ipc/ipc.h"
 #include "mango/layout/arrange.h"
-#include "mango/layout/card.h"
 #include "mango/layout/layout.h"
 #include "mango/manage/client.h"
 #include "mango/manage/drag_drop.h"
@@ -1230,7 +1229,6 @@ void pointer_end_grab_client(bool follow_pointer) {
 	server.grab_button = 0;
 	server.start_drag_window = false;
 	if (moving && stage_drop(gc)) {
-		/* Placed by the stage layout. */
 	} else if (gc->drag_to_tile && config.drag_tile_to_tile) {
 		client_drag_place_tile(gc);
 		gc->float_geom = gc->drag_tile_float_backup_geom;
@@ -1484,7 +1482,6 @@ void pointer_process_motion(uint32_t time, struct wlr_input_device *device,
 			   speed < config.edge_scroller_focus_allow_speed) &&
 			  c && c->mon && ISSCROLLTILED(c) && is_scroller_layout(c->mon) &&
 			  !INSIDEMON(c))) {
-			// Card mapping already includes X11 scaling.
 			double scale = surface_coords ? 1.0 : pointer_surface_scale(c);
 			pointer_focus(c, surface, sx * scale, sy * scale, time);
 		}

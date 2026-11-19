@@ -1284,9 +1284,7 @@ void tag_gather_reset_slot(Monitor *m, uint32_t tag) {
 	m->pertag->scroller_state[tag] = NULL;
 	m->pertag->tab_state[tag] = NULL;
 	tag_ratio_state_reset(m, tag);
-	m->pertag->stage_flip[tag] = 0;
-	m->pertag->stage_split_x[tag] = 0.0f;
-	m->pertag->stage_split_y[tag] = 0.0f;
+	m->pertag->stage[tag] = (struct stage_tag){0};
 
 	for (i = 0; i < config.tag_rules_count; i++) {
 		const ConfigTagRule *tr = &config.tag_rules[i];
@@ -1317,9 +1315,7 @@ void tag_gather_move_pertag(Monitor *m, uint32_t dst, uint32_t src) {
 	m->pertag->scroller_state[dst] = m->pertag->scroller_state[src];
 	m->pertag->tab_state[dst] = m->pertag->tab_state[src];
 	tag_ratio_state_move(m, dst, src);
-	m->pertag->stage_flip[dst] = m->pertag->stage_flip[src];
-	m->pertag->stage_split_x[dst] = m->pertag->stage_split_x[src];
-	m->pertag->stage_split_y[dst] = m->pertag->stage_split_y[src];
+	m->pertag->stage[dst] = m->pertag->stage[src];
 	tag_gather_reset_slot(m, src);
 }
 
