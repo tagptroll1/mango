@@ -96,6 +96,11 @@ uint32_t drag_refresh_interval_ms(const Monitor *m) { abort(); }
 Client *client_group_active(Client *c) { abort(); }
 bool client_group_leave(Client *tc) { abort(); }
 bool client_is_group_member(const Client *c) { abort(); }
+/* pointer.c asks whether the workspace overview owns the pointer; never here. */
+bool workspace_overview_is_active(void) { return false; }
+bool workspace_overview_is_active_on(const Monitor *m) { return false; }
+bool workspace_overview_pointer_is_pressed(void) { return false; }
+void workspace_overview_handle_motion(double x, double y) { abort(); }
 void mango_bar_decoration_set_close_hover(MangoBarDecoration *node,
 										  bool hover) {
 	abort();

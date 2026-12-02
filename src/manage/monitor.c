@@ -1192,6 +1192,9 @@ void handle_output_layout_change(struct wl_listener *listener, void *data) {
 					resize(c, c->geom, (ResizeOpts){.interact = 1});
 			}
 
+			if (stage_dock_return(c, m))
+				continue;
+
 			// restore window to old monitor
 			if (c->mon && c->mon != m && client_surface(c)->mapped &&
 				strcmp(c->oldmonname, m->wlr_output->name) == 0) {

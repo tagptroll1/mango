@@ -37,6 +37,9 @@ struct stage_client {
 	// Docked: hidden like a minimize, drawn by the shell at an edge.
 	bool docked;
 	int32_t dock_edge, dock_tier, dock_y;
+	// Its monitor is gone and the window waits on another one for it to
+	// return; stays docked and hidden meanwhile.
+	bool dock_parked;
 	// Dock a release would make right now, for the shell to preview. The drop
 	// lands on preview_mon; mon stays the source until the drop.
 	bool previewing;
@@ -68,8 +71,12 @@ void stage_unstash(Client *c);
 void stage_forget(Client *c);
 // Returns stashed windows to tiling when the monitor leaves the stage layout.
 void stage_release_all(Monitor *m);
-// Drops dock previews aimed at a monitor that is going away.
+// Drops dock previews aimed at a monitor that is going away and parks its docks
+// so they survive the move to another monitor.
 void stage_monitor_close(Monitor *m);
+// Monitor m (re)appeared: moves a parked dock whose home it is back onto it.
+// True when c was such a dock.
+bool stage_dock_return(Client *c, Monitor *m);
 
 // Docks a stashed window on edge (or STAGE_DOCK_NEAREST), or moves its dock
 // there. Already docked with no edge asked for counts as unchanged.

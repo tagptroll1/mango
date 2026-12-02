@@ -48,7 +48,7 @@ Every line in an upstream file is a future rebase conflict. So:
 | `input/pointer.c` | `stage_begin_move`, `stage_drag_motion`, `stage_drop`, `stage_tile_at_cursor`; card surface coordinates; X11 pointer scaling moved from `pointer_focus` to its only caller. |
 | `manage/misc.c`, `manage/misc.h` | `node_at_point` returns whether coordinates are card-mapped. |
 | `manage/layer.c`, `manage/layer.h` | `Popup.card`; `card_popup_create` / `card_popup_destroy`. |
-| `manage/monitor.c`, `manage/monitor.h` | `Pertag.stage`; `stage_monitor_close`. |
+| `manage/monitor.c`, `manage/monitor.h` | `Pertag.stage`; `stage_monitor_close` (also parks the monitor's docks); `stage_dock_return` in the layout-change client loop, before upstream's restore-to-old-monitor. |
 | `dispatch/bind.c` | Docked windows join overview; picking one undocks it. |
 | `main.c` | Unrelated fix: `--job-mode=replace-irreversibly` on the teardown stop of `graphical-session.target`, so portal activation can't cancel it. |
 | `mmsg/mmsg.1.in` | `changed`/`reason` in the dispatch reply. |
@@ -61,6 +61,7 @@ Every line in an upstream file is a future rebase conflict. So:
 - Stash and unstash also run inside the layout pass, so their callers arrange, and arrange notifies.
 - The dock operations notify last, after the final placement. `unminimize()` publishes before the undock box exists, so `stage_undock_client()` notifies again after it.
 - There is one pointer grab, so the file-static drag/shake/hint state in `stage-drag.c` is global, not per monitor. `stage_forget()` clears it through `stage_drag_forget()`, and `stage_monitor_close()` drops previews aimed at a removed output.
+- A dock outlives its monitor: `stage_monitor_close()` sets `dock_parked` and records the home in `oldmonname`; while parked, `stage()` and `stage_release_all()` leave it alone on the monitor it was moved to, and `stage_dock_return()` takes it home when that output returns (also from no monitor at all). Tests: `tests/stage-monitor-loss.c`.
 - Overview gets the dock strips' remainder as an explicit area (`stage_overview_docks()` returns it; `overview_scale(m, area)`). `m->w` is never rewritten.
 - Divider resizes are coalesced to one per output frame by upstream's `resize_tile_client` (`m->frame_serial`); `stage_resize_tile` just arranges.
 

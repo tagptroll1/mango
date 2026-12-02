@@ -61,6 +61,10 @@ struct wlr_surface *client_surface(Client *c) {
 	static struct wlr_surface s = {.mapped = true};
 	return &s;
 }
+void client_change_mon(Client *c, Monitor *m) { c->mon = m; }
+void client_update_oldmonname_record(Client *c, Monitor *m) {
+	snprintf(c->oldmonname, sizeof(c->oldmonname), "%s", m->wlr_output->name);
+}
 double find_animation_curve_at(double t, int32_t type) { return t; }
 
 static void check(bool ok, const char *name, const char *detail) {

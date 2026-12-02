@@ -83,6 +83,12 @@ void stage_monitor_close(Monitor *m) {
 	wl_list_for_each(c, &server.clients, link) {
 		if (c->stage.preview_mon == m)
 			stage_preview_clear(c);
+		// Without this the dock is released on the monitor it lands on. A dock
+		// already parked keeps the home it was first parked from.
+		if (c->stage.docked && !c->stage.dock_parked && c->mon == m) {
+			c->stage.dock_parked = true;
+			client_update_oldmonname_record(c, m);
+		}
 	}
 }
 

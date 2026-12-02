@@ -82,6 +82,13 @@ ${CC:-cc} -std=c11 -O1 -g -DWLR_USE_UNSTABLE -DXWAYLAND \
 ${CC:-cc} -std=c11 -O1 -g -DWLR_USE_UNSTABLE -DXWAYLAND \
     -D_POSIX_C_SOURCE=200809L -ffunction-sections -fdata-sections \
     -Iinclude -I"$build" $(pkg-config --cflags $deps libpcre2-8) \
+    tests/stage-monitor-loss.c src/common/util.c src/common/log.c \
+    -Wl,--gc-sections $(pkg-config --libs $deps libpcre2-8) -lm \
+    -o "$build/stage-monitor-loss"
+"$build/stage-monitor-loss"
+${CC:-cc} -std=c11 -O1 -g -DWLR_USE_UNSTABLE -DXWAYLAND \
+    -D_POSIX_C_SOURCE=200809L -ffunction-sections -fdata-sections \
+    -Iinclude -I"$build" $(pkg-config --cflags $deps libpcre2-8) \
     tests/overview-area.c src/common/util.c src/common/log.c \
     -Wl,--gc-sections $(pkg-config --libs $deps libpcre2-8) -lm \
     -o "$build/overview-area"

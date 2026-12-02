@@ -161,6 +161,7 @@ void stage_unstash(Client *c) {
 	// A dock is a stashed window, so it cannot outlive the stash.
 	if (c->stage.docked) {
 		c->stage.docked = false;
+		c->stage.dock_parked = false;
 		client_pending_minimized_state(c, 0);
 	}
 	if (!c->overview_member)
@@ -176,6 +177,7 @@ void stage_forget(Client *c) {
 	c->stage.previewing = false;
 	c->stage.preview_mon = NULL;
 	c->stage.docked = false;
+	c->stage.dock_parked = false;
 	c->stage.staged = false;
 	card_destroy(c);
 }
@@ -206,8 +208,8 @@ void stage_release_all(Monitor *m) {
 	Client *c;
 	wl_list_for_each(c, &server.clients, link) {
 		// Docks outlive tag switches but not the stage leaving their own tag.
-		bool docked_here =
-			c->stage.docked && c->mon == m && (c->tags & m->tagset[m->seltags]);
+		bool docked_here = c->stage.docked && !c->stage.dock_parked &&
+						   c->mon == m && (c->tags & m->tagset[m->seltags]);
 		if (docked_here || (c->stage.staged && VISIBLEON(c, m)))
 			stage_unstash(c);
 	}
@@ -348,7 +350,7 @@ void stage(Monitor *m) {
 
 	wl_list_for_each(c, &server.clients, link) {
 		// Restored by the taskbar or restore_minimized rather than undocked.
-		if (c->stage.docked && !c->isminimized)
+		if (c->stage.docked && !c->isminimized && !c->stage.dock_parked)
 			c->stage.docked = false;
 		if (!VISIBLEON(c, m) || c->iskilling)
 			continue;
@@ -411,8 +413,25 @@ void stage_dock_client(Client *c, int32_t edge, int32_t tier) {
 	stage_hide_docked(c);
 }
 
+// The dock's monitor is back. It is reached from the layout-change loop, which
+// also sees clients with no monitor when every output was gone.
+bool stage_dock_return(Client *c, Monitor *m) {
+	if (!c->stage.docked || !c->stage.dock_parked ||
+		!client_surface(c)->mapped ||
+		strcmp(c->oldmonname, m->wlr_output->name) != 0)
+		return false;
+	if (c->mon != m)
+		client_change_mon(c, m);
+	c->stage.dock_parked = false;
+	c->stage.dock_y = MANGO_MAX(0, MANGO_MIN(c->stage.dock_y, m->m.height));
+	stage_hide_docked(c);
+	stage_notify(c);
+	return true;
+}
+
 static void stage_undock_client(Client *c) {
 	c->stage.docked = false;
+	c->stage.dock_parked = false;
 	unminimize(c);
 
 	Monitor *m = c->mon;
