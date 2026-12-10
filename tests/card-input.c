@@ -87,6 +87,12 @@ void resize_tile_client(Client *c, bool isdrag, int32_t x, int32_t y) {
 	abort();
 }
 bool stage_begin_move(Client *c, double x, double y) { abort(); }
+bool client_drag_begin(Client *c, double x, double y) { abort(); }
+void client_drag_motion(Client *c, double x, double y, bool wsov_drop_target,
+						uint32_t time) {
+	abort();
+}
+bool mango_overview_blocks_client_input_on(const Monitor *m) { return false; }
 void client_set_floating(Client *c, int32_t floating, bool want_animation) {
 	abort();
 }

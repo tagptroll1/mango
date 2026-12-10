@@ -12,6 +12,9 @@ struct test_surface {
 	struct wlr_client_buffer buffer;
 };
 
+/* No capture runs, so the capture shield stays off. */
+struct MangoServer server;
+
 static Client client;
 static struct test_surface root, sub;
 static struct wlr_subsurface subsurface;
@@ -54,6 +57,24 @@ void client_surface_get_source_box(struct wlr_surface *surface,
 	wlr_fbox_transform(source_box, source_box,
 					   wlr_output_transform_invert(state->transform),
 					   buffer_width, buffer_height);
+}
+/* Same as src/animation/client.c; it bounds the source box above. */
+bool client_source_box_clamp(struct wlr_fbox *src, double max_width,
+							 double max_height) {
+	if (!src || max_width <= 0.0 || max_height <= 0.0)
+		return false;
+	src->x = fmax(0.0, fmin(src->x, max_width));
+	src->y = fmax(0.0, fmin(src->y, max_height));
+	src->width = fmax(0.0, fmin(src->width, max_width - src->x));
+	src->height = fmax(0.0, fmin(src->height, max_height - src->y));
+	return !wlr_fbox_empty(src);
+}
+bool client_buffer_clamp_source_box(struct wlr_scene_buffer *buffer,
+									struct wlr_fbox *src) {
+	if (!buffer || !buffer->buffer)
+		return false;
+	return client_source_box_clamp(src, buffer->buffer->width,
+								   buffer->buffer->height);
 }
 /* Records what the real visibility update would read: a card hides the real
  * surface tree. */

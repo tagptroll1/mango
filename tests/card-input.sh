@@ -15,7 +15,7 @@ deps='scenefx-0.5 wlroots-0.20 wayland-server libinput xkbcommon pixman-1 libdrm
 ${CC:-cc} -std=c11 -O1 -g -DWLR_USE_UNSTABLE -DXWAYLAND \
     -D_POSIX_C_SOURCE=200809L -ffunction-sections -fdata-sections \
     -Iinclude -I"$build" $(pkg-config --cflags $deps) \
-    tests/card-input.c src/input/pointer.c src/manage/misc.c \
+    tests/card-input.c src/input/pointer.c src/input/seat.c src/manage/misc.c \
     src/common/scene_node.c \
     -Wl,--gc-sections -Wl,--wrap=wlr_scene_surface_try_from_buffer \
     -Wl,--wrap=wlr_seat_pointer_notify_enter \
